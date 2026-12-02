@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d73">
+<title>Sensory Rating</title>
+<style>
+/* VOICE: calm, kind, plain-spoken; nothing flashes or shouts
+   IDEA: a field notebook of places, each rated like a weather report for the senses
+   PICTURE: the place list + sensory meters are the working picture
+   COLOUR and TYPE: deep lake blue, soft sand, one warm coral; Atkinson Hyperlegible (built for readability) + Fraunces titles
+   LAYOUT: list of places left, chosen place's sensory report right; stacks on phones */
+:root{color-scheme:light;
+  --bg:#f6f3ec;--card:#fffdf8;--ink:#1d2a31;--soft:#5b6b73;--line:#ddd6c8;
+  --brand:#2f5d73;--brand-ink:#fff;--accent:#d9674e;--chip:#ebe5d8;
+  --calm:#4f8a73;--mid:#c49a3a;--loud:#c0583f;--focus:#2f5d73}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#131a1e;--card:#1b252b;--ink:#e8e4da;--soft:#a3aeb3;--line:#2e3b42;
+  --brand:#7fb3c9;--brand-ink:#0f1a1f;--accent:#e98a72;--chip:#26333a;
+  --calm:#7fbf9f;--mid:#e0bd6a;--loud:#e9846c;--focus:#9fd0e4}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",Roboto,system-ui,sans-serif;overflow-x:clip;
+  padding-bottom:env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:no-preference){.card,.btn,.meter i{transition:background .2s,border-color .2s,width .4s}}
+h1,h2,h3{font-family:Georgia,"Noto Serif",serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  padding:calc(12px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 12px max(4vw,16px,env(safe-area-inset-left))}
+.rv-actions{display:flex;gap:8px;flex-wrap:wrap}
+.link{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--soft);text-decoration:underline;cursor:pointer;font-size:14px}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:end center;z-index:20;padding:16px}
+.sheet>div{background:var(--card);border-radius:18px;padding:22px;max-width:520px;width:100%;display:grid;gap:14px;margin-bottom:env(safe-area-inset-bottom)}
+.prose h3{font-size:22px;margin-top:8px}.prose p,.prose li{max-width:68ch}
+.logo{display:flex;gap:10px;align-items:center}
+.logo h1{font-size:26px}
+.logo small{display:block;color:var(--soft);font-size:14px;font-family:"Atkinson Hyperlegible",Roboto,sans-serif}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:700}
+.btn:hover{border-color:var(--brand)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 60px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.filters{display:grid;gap:10px;margin-bottom:14px}
+.filters .row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=search],select,input[type=text],input[type=date],input[type=time],textarea{
+  width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.filters select{flex:1 1 140px;width:auto}
+label{font-weight:700;font-size:15px}
+.list{display:grid;gap:10px}
+.card{text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:grid;gap:6px}
+.card[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.card h3{font-size:19px}
+.meta{color:var(--soft);font-size:14px}
+.dots{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.dot{display:inline-flex;gap:6px;align-items:center}
+.dot b{width:11px;height:11px;border-radius:50%;display:inline-block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px);display:grid;gap:22px;align-content:start}
+.panel h2{font-size:clamp(28px,4vw,40px)}
+.sum{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.big{font-family:Georgia,"Noto Serif",serif;font-size:clamp(40px,6vw,56px);line-height:1;color:var(--brand)}
+.meters{display:grid;gap:12px}
+.meter{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.meter .bar{height:14px;background:var(--chip);border-radius:8px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:8px}
+.meter span:last-child{text-align:right;white-space:nowrap;color:var(--soft)}
+@media(max-width:520px){.meter{grid-template-columns:6.5em minmax(0,1fr) auto;font-size:14px}.time{grid-template-columns:6em minmax(0,1fr) auto}}
+.times{display:grid;gap:8px}
+.time{display:grid;grid-template-columns:7em minmax(0,1fr) 6em;gap:10px;align-items:center;font-size:15px}
+.time span:last-child{text-align:right;color:var(--soft);white-space:nowrap}
+.best{background:var(--chip);border-radius:12px;padding:12px 14px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:var(--chip);border-radius:999px;padding:4px 12px;font-size:14px}
+.review{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
+.review blockquote{margin:0;padding:10px 14px;border-left:4px solid var(--accent);background:var(--chip);border-radius:0 10px 10px 0}
+.empty{color:var(--soft);padding:30px;text-align:center;border:2px dashed var(--line);border-radius:14px}
+form{display:grid;gap:18px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:14px;margin:0}
+legend{font-weight:700;padding:0 6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.scale{display:grid;gap:6px}
+.scale .opts{display:flex;gap:6px;flex-wrap:wrap}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale .opts label{min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:400;background:var(--bg)}
+.scale input:checked+label{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:700}
+.scale input:focus-visible+label{outline:3px solid var(--focus);outline-offset:2px}
+.scale small{color:var(--soft);font-size:14px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:44px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--brand)}
+.hide{display:none!important}
+.note{font-size:14px;color:var(--soft)}
+.err{color:var(--loud);font-weight:700}
+.banner{background:var(--chip);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px}
+.banner button{margin-left:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="48" height="48" viewBox="0 0 120 120" aria-hidden="true"><path d="M8 80 C 3 87, 3 97, 8 104" fill="none" stroke="#FF6B4A" stroke-width="4.5" stroke-linecap="round"/><path d="M112 80 C 117 87, 117 97, 112 104" fill="none" stroke="#FF6B4A" stroke-width="4.5" stroke-linecap="round"/><path d="M30 6 H 90 A 10 10 0 0 1 100 16 V 36 A 10 10 0 0 1 90 46 H 68 L 60 54 L 52 46 H 30 A 10 10 0 0 1 20 36 V 16 A 10 10 0 0 1 30 6 Z" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="4.5" stroke-linejoin="round"/><circle cx="36" cy="26" r="6" fill="#FF6B4A" stroke="#1B1F3B" stroke-width="2.5"/><circle cx="48" cy="26" r="5.5" fill="#FF9A3D" stroke="#1B1F3B" stroke-width="2.5"/><circle cx="60" cy="26" r="5" fill="#FFD23F" stroke="#1B1F3B" stroke-width="2.5"/><circle cx="72" cy="26" r="4.6" fill="#9BE36B" stroke="#1B1F3B" stroke-width="2.5"/><circle cx="84" cy="26" r="4.2" fill="#2FC79C" stroke="#1B1F3B" stroke-width="2.5"/><path d="M34 72 C 28 62, 26 54, 30 48" fill="none" stroke="#1B1F3B" stroke-width="4.5" stroke-linecap="round"/><path d="M86 72 C 92 62, 94 54, 90 48" fill="none" stroke="#1B1F3B" stroke-width="4.5" stroke-linecap="round"/><path d="M60 58 C 82 56, 96 72, 94 90 C 92 108, 80 116, 60 116 C 40 116, 26 108, 26 90 C 26 72, 38 60, 60 58 Z" fill="#3DDBB0" stroke="#1B1F3B" stroke-width="4.5"/><path d="M44 86 C 47 81, 52 81, 55 86" fill="none" stroke="#1B1F3B" stroke-width="4.5" stroke-linecap="round"/><path d="M65 86 C 68 81, 73 81, 76 86" fill="none" stroke="#1B1F3B" stroke-width="4.5" stroke-linecap="round"/><path d="M54 96 C 57 100, 63 100, 66 96" fill="none" stroke="#1B1F3B" stroke-width="4.5" stroke-linecap="round"/><circle cx="40" cy="96" r="4" fill="#FF8FB1"/><circle cx="80" cy="96" r="4" fill="#FF8FB1"/><path d="M106 50 L 109 57 L 116 60 L 109 63 L 106 70 L 103 63 L 96 60 L 103 57 Z" fill="#FFD23F" stroke="#1B1F3B" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div><h1>Sensory Rating</h1><small>Know what a place feels like before you go</small></div>
+  </div>
+  <div class="hbtns">
+    <button class="btn hide" id="acctBtn">Sign in</button>
+    <button class="btn" id="aboutBtn">About</button>
+    <button class="btn" id="themeBtn" aria-label="Switch colour mode">Dark mode</button>
+    <button class="btn primary" id="addBtn">+ Add a rating</button>
+  </div>
+</header>
+
+<main id="home">
+  <section aria-label="Places">
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search places or towns" aria-label="Search places">
+      <div class="row">
+        <select id="cat" aria-label="Category"></select>
+        <select id="sort" aria-label="Sort">
+          <option value="calm">Calmest first</option>
+          <option value="reviews">Most rated</option>
+          <option value="name">A to Z</option>
+        </select>
+      </div>
+      <select id="maxNoise" aria-label="Noise limit">
+        <option value="5">Any noise level</option>
+        <option value="2">Quiet only (noise 2 or less)</option>
+        <option value="3">Moderate or quieter (3 or less)</option>
+      </select>
+    </div>
+    <p class="banner hide" id="netMsg" role="status"></p>
+    <div class="list" id="list" role="list"></div>
+    <p class="note" id="modeNote"></p>
+  </section>
+  <section class="panel" id="detail" aria-live="polite"></section>
+</main>
+
+<main id="aboutView" class="hide" style="grid-template-columns:minmax(0,820px);justify-content:center">
+  <section class="panel prose">
+    <h2>About Sensory Rating</h2>
+    <p style="margin:0">Sensory Rating helps autistic, ADHD and other neurodivergent people find out what a place feels like before they go: how loud, busy, bright or unpredictable it is, and when it's calmest.</p>
+    <h3>Community guidelines</h3>
+    <ul>
+      <li>Describe the place and how it felt, not other people.</li>
+      <li>Be kind. No insults, hate, harassment or slurs.</li>
+      <li>Don't share anyone's personal information, including your own.</li>
+      <li>No advertising or fake ratings.</li>
+    </ul>
+    <p>Every rating has <b>Report</b> and <b>Hide this person</b> buttons. Reported ratings are hidden straight away. Words that break the guidelines are blocked when posting.</p>
+    <h3>Your privacy</h3>
+    <p id="privacyText"></p>
+    <div class="hbtns">
+      <button class="btn" id="unblockBtn">Show hidden people and reports again</button>
+      <button class="btn" id="resetBtn">Delete all my data</button>
+    </div>
+    <p class="note" id="contactLine">Questions or reports: contact the developer through the Google Play listing.</p>
+    <div><button class="btn primary" data-back>Back</button></div>
+  </section>
+</main>
+
+<main id="accountView" class="hide" style="grid-template-columns:minmax(0,640px);justify-content:center">
+  <section class="panel">
+    <h2>Your account</h2>
+    <p style="margin:0" id="acctStatus"></p>
+    <div id="acctGuest" class="hide" style="display:grid;gap:14px">
+      <p class="meta" style="margin:0">Signing in is optional. It keeps your ratings safe if you change or lose your phone. Ratings you've already made move to your account.</p>
+      <button class="btn" id="googleBtn" style="display:flex;gap:10px;align-items:center;justify-content:center">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2 5.1-4.4 6.7v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.2z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>
+        Continue with Google</button>
+      <form id="phoneForm" novalidate style="gap:10px">
+        <label for="phone">Or use your phone number</label>
+        <input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="(480) 555-0123">
+        <button class="btn" type="submit" id="sendCodeBtn">Text me a code</button>
+      </form>
+      <form id="codeForm" class="hide" novalidate style="gap:10px">
+        <label for="code">Enter the 6-digit code we texted you</label>
+        <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+        <div class="hbtns"><button class="btn primary" type="submit">Verify</button><button class="btn" type="button" id="codeBack">Change number</button></div>
+      </form>
+    </div>
+    <div id="acctUser" class="hide" style="display:grid;gap:14px">
+      <div class="hbtns">
+        <button class="btn" id="signOutBtn">Sign out</button>
+        <button class="btn" id="delAcctBtn">Delete my account</button>
+      </div>
+    </div>
+    <p class="err hide" id="acctErr" role="alert"></p>
+    <div><button class="btn primary" data-back>Back</button></div>
+  </section>
+</main>
+
+<main id="formView" class="hide" style="grid-template-columns:minmax(0,820px);justify-content:center">
+  <section class="panel">
+    <h2>Rate a place</h2>
+    <p class="meta" style="margin:0">1 means calm and easy, 5 means very intense. Rate how it felt for you; there are no wrong answers.</p>
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>The place</legend>
+        <div>
+          <label for="placeSel">Which place?</label>
+          <select id="placeSel"></select>
+        </div>
+        <div id="newPlace" class="grid2 hide">
+          <div><label for="pName">Place name</label><input type="text" id="pName" placeholder="e.g. Riverside Library"></div>
+          <div><label for="pCat">Category</label><select id="pCat"></select></div>
+          <div style="grid-column:1/-1"><label for="pAddr">Town or address</label><input type="text" id="pAddr" placeholder="e.g. Tempe, AZ"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>When you went</legend>
+        <div class="grid2">
+          <div><label for="vDate">Date</label><input type="date" id="vDate"></div>
+          <div><label for="vTime">Time you arrived</label><input type="time" id="vTime"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>How it felt</legend>
+        <div id="scales" class="grid2"></div>
+      </fieldset>
+      <fieldset>
+        <legend>What helped (tick any that apply)</legend>
+        <div class="checks" id="accs"></div>
+      </fieldset>
+      <fieldset>
+        <legend>For the next person</legend>
+        <div><label for="expect">What to expect</label>
+          <textarea id="expect" rows="3" placeholder="e.g. Hand dryers in the bathroom are very loud. Music gets louder after 6pm."></textarea></div>
+        <div><label for="tips">Suggestions</label>
+          <textarea id="tips" rows="3" placeholder="e.g. Ask for a booth at the back. Bring headphones. Go before 11am on weekdays."></textarea></div>
+        <div><label for="author">Your name (optional)</label><input type="text" id="author" placeholder="Leave blank to post as Anonymous"></div>
+      </fieldset>
+      <p class="err hide" id="formErr" role="alert"></p>
+      <div class="hbtns">
+        <button class="btn primary" type="submit">Save rating</button>
+        <button class="btn" type="button" id="cancelBtn">Cancel</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const CATS=["Café","Restaurant","Grocery store","Library","Shopping","Park","Cinema","Medical","Gym","Museum","Other"];
+const FACTORS=[
+  {k:"noise",n:"Noise",lo:"Silent",hi:"Very loud"},
+  {k:"crowd",n:"Crowds",lo:"Empty",hi:"Packed"},
+  {k:"light",n:"Lighting",lo:"Soft",hi:"Harsh / flickery"},
+  {k:"smell",n:"Smells",lo:"None",hi:"Strong"},
+  {k:"visual",n:"Visual busyness",lo:"Simple",hi:"Cluttered"},
+  {k:"temp",n:"Temperature",lo:"Comfortable",hi:"Very hot/cold"},
+  {k:"predict",n:"Unpredictability",lo:"Calm routine",hi:"Sudden noises/changes"}
+];
+const ACCS=["Quiet room or corner","Sensory-friendly hours","Headphones OK","Seating to rest","Dimmable / natural light","Staff were understanding","Easy exits","Online ordering / pickup","Clear signs"];
+const SLOTS=[["Morning",5,11],["Midday",11,14],["Afternoon",14,17],["Evening",17,21],["Night",21,29]];
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ============ Online (shared) mode — Supabase ============ */
+const CFG=window.SR_CONFIG||{};
+const ONLINE=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+const API=(CFG.supabaseUrl||"").replace(/\/+$/,""),KEY=CFG.supabaseAnonKey||"";
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const REDIRECT=NATIVE?`${CFG.appScheme||"com.rachel.sensoryrating"}://auth`:location.href.split("#")[0];
+let session=store.get("sr_session",null);
+const me=()=>session?.user?.id||null;
+const saveSession=s=>{session=s;s?store.set("sr_session",s):store.del("sr_session")};
+const errText=async r=>{try{const j=await r.json();return j.msg||j.message||j.error_description||j.error||("Error "+r.status)}catch(e){return "Error "+r.status}};
+
+async function authCall(path,body,method="POST",withToken=false){
+  const h={apikey:KEY,"Content-Type":"application/json"};
+  if(withToken&&session)h.Authorization="Bearer "+session.access_token;
+  const r=await fetch(API+"/auth/v1/"+path,{method,headers:h,body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error(await errText(r));
+  return r.status===204?null:r.json();
+}
+const toSession=j=>({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(+j.expires_in||3600),user:j.user});
+/* Every phone gets an anonymous account automatically, so people can rate without signing up */
+async function ensureSession(){
+  if(session&&session.expires_at-60>Date.now()/1000)return;
+  if(session?.refresh_token){
+    try{saveSession(toSession(await authCall("token?grant_type=refresh_token",{refresh_token:session.refresh_token})));return}
+    catch(e){if(!navigator.onLine)throw e;saveSession(null)}
+  }
+  saveSession(toSession(await authCall("signup",{data:{}})));
+}
+async function rest(path,opts={}){
+  await ensureSession();
+  const r=await fetch(API+"/rest/v1/"+path,{...opts,headers:{apikey:KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...(opts.headers||{})}});
+  if(!r.ok){const e=new Error(await errText(r));e.status=r.status;throw e}
+  return r.status===204||r.headers.get("content-length")==="0"?null:r.json().catch(()=>null);
+}
+const COLS="id,user_id,author,visit_date,visit_time,noise,crowd,light,smell,visual,temp,predict,acc,expect,tips";
+const fromRow=x=>({id:x.id,uid:x.user_id,mine:x.user_id===me(),author:x.author,date:x.visit_date,time:String(x.visit_time).slice(0,5),
+  noise:x.noise,crowd:x.crowd,light:x.light,smell:x.smell,visual:x.visual,temp:x.temp,predict:x.predict,acc:x.acc||[],expect:x.expect,tips:x.tips});
+async function loadShared(){
+  const rows=await rest(`places?select=id,name,category,address,reviews(${COLS})&order=name`);
+  return rows.map(p=>({id:p.id,name:p.name,cat:p.category,addr:p.address||"",reviews:(p.reviews||[]).map(fromRow)}));
+}
+const ilikeExact=v=>encodeURIComponent(v.replace(/[\\%_*]/g,c=>"\\"+c));
+
+/* ============ Sample data (offline-only mode) ============ */
+const r=(d,t,a,e,tips,au,acc)=>({date:d,time:t,noise:a[0],crowd:a[1],light:a[2],smell:a[3],visual:a[4],temp:a[5],predict:a[6],expect:e,tips,author:au,acc});
+const SEED=[
+ {id:"p1",name:"Quiet Leaf Café",cat:"Café",addr:"Mill Ave, Tempe",reviews:[
+  r("2026-11-03","08:30",[1,2,2,3,2,1,1],"Soft acoustic music, warm lamps. Coffee grinder is loud for about 10 seconds at a time.","Sit in the back nook away from the grinder. Weekday mornings are very calm.","Jo",["Quiet room or corner","Seating to rest","Dimmable / natural light"]),
+  r("2026-11-15","13:00",[3,4,2,3,2,2,3],"Lunch rush is busy and chairs scrape on the tile floor.","Order ahead online and pick up if you go at lunch.","Anonymous",["Online ordering / pickup"]),
+  r("2026-11-20","09:15",[2,2,2,3,2,1,2],"Staff speak quietly and don't rush you.","Morning before 10 is the sweet spot.","Sam",["Staff were understanding","Seating to rest"])]},
+ {id:"p2",name:"Desert Market Grocery",cat:"Grocery store",addr:"University Dr, Tempe",reviews:[
+  r("2026-11-08","17:30",[4,5,5,3,5,2,4],"Bright fluorescent lights, announcements over the speaker, self checkout beeps a lot.","Bring sunglasses or a cap and headphones. Use the side entrance by the pharmacy, it's quieter.","Riley",["Headphones OK","Clear signs"]),
+  r("2026-11-12","07:10",[2,1,4,3,4,2,2],"Very empty early but lights are still harsh.","They have sensory-friendly hours Tuesday 7–8am: music off and lights dimmed.","Ana",["Sensory-friendly hours","Staff were understanding"])]},
+ {id:"p3",name:"Riverside Public Library",cat:"Library",addr:"Rural Rd, Tempe",reviews:[
+  r("2026-11-05","15:00",[1,2,2,1,2,1,1],"Very quiet. Kids' area downstairs can get loud during story time (Sat 10am).","Second floor study rooms can be booked for free and have a door.","Mika",["Quiet room or corner","Dimmable / natural light","Seating to rest","Easy exits"])]},
+ {id:"p4",name:"Galaxy Cinema 12",cat:"Cinema",addr:"Scottsdale Rd",reviews:[
+  r("2026-11-10","19:30",[5,4,3,4,4,2,4],"Trailers are extremely loud. Lobby smells strongly of popcorn.","Try the monthly sensory-friendly screenings: lights up, sound lower, you can walk around.","Anonymous",["Sensory-friendly hours","Easy exits"])]},
+];
+const seedIds=ps=>{let i=1;ps.forEach(p=>p.reviews.forEach(x=>{if(!x.id)x.id="r"+p.id+"-"+(i++)}));return ps};
+
+let places=ONLINE?store.get("sr_cache",[]):seedIds(store.get("sr_places",null)||structuredClone(SEED));
+let hidden=store.get("sr_hidden",[]),blocked=store.get("sr_blocked",[]);
+let selected=places[0]?.id||null;
+const save=()=>{if(!ONLINE)store.set("sr_places",places);else store.set("sr_cache",places);store.set("sr_hidden",hidden);store.set("sr_blocked",blocked)};
+const blockKey=x=>x.uid?"u:"+x.uid:(x.author||"").toLowerCase();
+/* Only reviews this person hasn't reported or hidden count anywhere */
+const vis=p=>p.reviews.filter(x=>!hidden.includes(x.id)&&!(blockKey(x)&&blocked.includes(blockKey(x))));
+/* Word filter (extend this list for your community) */
+const BAD=["fuck","shit","bitch","cunt","retard","faggot","nigger","nigga","whore","slut","spastic","spaz","kill yourself","kys"];
+const badWord=t=>{const s=" "+t.toLowerCase().replace(/[^a-z\s]/g," ").replace(/\s+/g," ")+" ";return BAD.find(w=>s.includes(" "+w)||s.includes(w+" "))};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const col=v=>v<=2.2?"var(--calm)":v<=3.4?"var(--mid)":"var(--loud)";
+const word=v=>v<=2.2?"Calm":v<=3.4?"Moderate":"Intense";
+const factorAvg=(p,k)=>avg(vis(p).map(x=>x[k]));
+const intensity=p=>avg(FACTORS.map(f=>factorAvg(p,f.k)));
+const slotOf=t=>{const h=+t.split(":")[0];return SLOTS.find(s=>h>=s[1]&&h<s[2])?.[0]||(h<5?"Night":"Morning")};
+const fmtTime=t=>{const[h,m]=t.split(":").map(Number);return `${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"am":"pm"}`};
+const fmtDate=d=>{const x=new Date(d+"T12:00");return `${DAYS[x.getDay()]} ${x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}`};
+
+/* Theme: remembers choice, otherwise follows the device */
+const root=document.documentElement;
+const setTheme=t=>{root.dataset.theme=t;$("#themeBtn").textContent=t==="dark"?"Light mode":"Dark mode";store.set("sr_theme",t)};
+setTheme(store.get("sr_theme",matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+$("#themeBtn").onclick=()=>setTheme(root.dataset.theme==="dark"?"light":"dark");
+
+$("#cat").innerHTML=`<option value="">All categories</option>`+CATS.map(c=>`<option>${c}</option>`).join("");
+$("#pCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+
+/* Mode-specific wording */
+$("#modeNote").textContent=ONLINE?"Ratings are shared: everyone using Sensory Rating sees them.":"Sample places and ratings are shown to start. Your ratings are saved on this device.";
+$("#privacyText").textContent=ONLINE
+  ?"Ratings you post (scores, visit date and time, your written tips and the name you choose) are shared with everyone who uses the app. You don't need to sign in; if you do, we store your email or phone number only to sign you in. No ads, no tracking, and we never sell data. You can delete your ratings or your whole account at any time."
+  :"This version stores everything only on your device. It has no accounts, no ads, no tracking and does not send your data anywhere. Uninstalling the app deletes your ratings.";
+$("#resetBtn").textContent=ONLINE?"Delete all my ratings":"Delete all my data";
+$("#acctBtn").classList.toggle("hide",!ONLINE);
+
+function banner(msg,retry){const b=$("#netMsg");if(!msg){b.classList.add("hide");return}
+  b.innerHTML=esc(msg)+(retry?` <button class="link" id="retryBtn">Try again</button>`:"");b.classList.remove("hide");
+  if(retry)$("#retryBtn").onclick=refresh}
+
+async function refresh(){
+  if(!ONLINE){render();return}
+  if(!places.length)banner("Loading ratings…");
+  try{places=await loadShared();save();banner(null);
+    if(!places.find(p=>p.id===selected))selected=places[0]?.id||null}
+  catch(e){banner(places.length?"You're offline — showing ratings saved from last time.":"Couldn't load ratings. Check your internet connection.",true)}
+  render();updateAccount();
+}
+
+function renderList(){
+  const q=$("#q").value.trim().toLowerCase(),cat=$("#cat").value,mx=+$("#maxNoise").value,so=$("#sort").value;
+  let ps=places.filter(p=>(!q||(p.name+" "+p.addr).toLowerCase().includes(q))&&(!cat||p.cat===cat)&&(!vis(p).length||factorAvg(p,"noise")<=mx));
+  ps.sort(so==="calm"?(a,b)=>(vis(a).length?intensity(a):9)-(vis(b).length?intensity(b):9):so==="reviews"?(a,b)=>vis(b).length-vis(a).length:(a,b)=>a.name.localeCompare(b.name));
+  $("#list").innerHTML=ps.length?ps.map(p=>{
+    const n=factorAvg(p,"noise"),c=factorAvg(p,"crowd"),i=intensity(p),k=vis(p).length;
+    return `<button class="card" role="listitem" data-id="${esc(p.id)}" aria-current="${p.id===selected}">
+      <h3>${esc(p.name)}</h3>
+      <div class="meta">${esc(p.cat)} · ${esc(p.addr||"Location not given")} · ${k} rating${k===1?"":"s"}</div>
+      ${k?`<div class="dots">
+        <span class="dot"><b style="background:${col(i)}"></b>Overall ${word(i)}</span>
+        <span class="dot"><b style="background:${col(n)}"></b>Noise ${n.toFixed(1)}</span>
+        <span class="dot"><b style="background:${col(c)}"></b>Crowds ${c.toFixed(1)}</span></div>`:`<div class="meta">No ratings yet</div>`}
+    </button>`}).join(""):`<div class="empty">${places.length?"No places match. Try clearing filters, or add a new place.":"No places yet. Be the first: tap “+ Add a rating”."}</div>`;
+}
+
+function renderDetail(){
+  const p=places.find(x=>x.id===selected),el=$("#detail");
+  if(!p){el.innerHTML=`<div class="empty">Choose a place to see its sensory report.</div>`;return}
+  const rv=vis(p);
+  if(!rv.length){el.innerHTML=`<h2>${esc(p.name)}</h2><div class="empty">No ratings yet. <button class="btn primary" data-rate="${esc(p.id)}">Be the first to rate it</button></div>`;return}
+  const i=intensity(p);
+  const slots=SLOTS.map(([s])=>{const rs=rv.filter(x=>slotOf(x.time)===s);return{s,n:rs.length,v:rs.length?avg(rs.map(x=>(x.noise+x.crowd)/2)):null}});
+  const known=slots.filter(x=>x.v!==null).sort((a,b)=>a.v-b.v);
+  const accCount={};rv.forEach(x=>(x.acc||[]).forEach(a=>accCount[a]=(accCount[a]||0)+1));
+  const accList=Object.entries(accCount).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=`
+    <div><h2>${esc(p.name)}</h2><div class="meta">${esc(p.cat)} · ${esc(p.addr||"Location not given")}</div></div>
+    <div class="sum"><div class="big">${i.toFixed(1)}</div><div><b style="color:${col(i)}">${word(i)} overall</b><br><span class="meta">Average of ${rv.length} rating${rv.length===1?"":"s"} · 1 calm, 5 intense</span></div>
+      <button class="btn primary" data-rate="${esc(p.id)}" style="margin-left:auto">Rate this place</button></div>
+    <div class="meters" aria-label="Sensory scores">${FACTORS.map(f=>{const v=factorAvg(p,f.k);return `
+      <div class="meter"><span>${f.n}</span><div class="bar" role="img" aria-label="${f.n} ${v.toFixed(1)} out of 5"><i style="width:${v/5*100}%;background:${col(v)}"></i></div><span>${v.toFixed(1)} · ${word(v)}</span></div>`}).join("")}</div>
+    <div><h3 style="font-size:22px;margin-bottom:10px">Best time to go</h3>
+      ${known.length>1?`<p class="best" style="margin:0 0 12px"><b>${known[0].s}</b> has been the quietest and least busy; <b>${known[known.length-1].s}</b> the most intense.</p>`:known.length?`<p class="best" style="margin:0 0 12px">So far people have only rated <b>${known[0].s.toLowerCase()}</b> visits (${word(known[0].v).toLowerCase()}). More ratings will show the calmest time.</p>`:""}
+      <div class="times">${slots.map(x=>`<div class="time"><span>${x.s}</span>${x.v===null?`<span class="meta">No visits yet</span>`:`<div class="meter" style="display:block"><div class="bar"><i style="width:${x.v/5*100}%;background:${col(x.v)}"></i></div></div>`}<span>${x.v===null?"":`${x.v.toFixed(1)} · ${x.n} visit${x.n===1?"":"s"}`}</span></div>`).join("")}</div>
+      <p class="note">Based on noise and crowd scores by the time people arrived.</p></div>
+    ${accList.length?`<div><h3 style="font-size:22px;margin-bottom:10px">What people found helpful</h3><div class="tags">${accList.map(([a,n])=>`<span class="tag">${esc(a)} · ${n}</span>`).join("")}</div></div>`:""}
+    <div><h3 style="font-size:22px">Experiences and suggestions</h3>
+      ${[...rv].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(x=>`<article class="review">
+        <div class="meta"><b style="color:var(--ink)">${esc(x.author||"Anonymous")}</b>${x.mine?" (you)":""} · ${fmtDate(x.date)} at ${fmtTime(x.time)} (${slotOf(x.time)})</div>
+        <div class="dots">${FACTORS.slice(0,3).map(f=>`<span class="dot"><b style="background:${col(x[f.k])}"></b>${f.n} ${x[f.k]}</span>`).join("")}</div>
+        ${x.expect?`<p style="margin:0"><b>What to expect:</b> ${esc(x.expect)}</p>`:""}
+        ${x.tips?`<blockquote><b>Suggestion:</b> ${esc(x.tips)}</blockquote>`:""}
+        <div class="rv-actions">${x.mine
+          ?`<button class="link" data-del="${esc(x.id)}">Delete my rating</button>`
+          :`<button class="link" data-report="${esc(x.id)}">Report</button>${blockKey(x)?`<button class="link" data-block="${esc(blockKey(x))}" data-name="${esc(x.author||"Anonymous")}">Hide this person</button>`:""}`}</div>
+      </article>`).join("")}</div>`;
+}
+
+function render(){renderList();renderDetail()}
+
+/* Simple in-app sheet (replaces alert/confirm, which feel jarring) */
+function sheet(title,body,buttons){
+  const w=document.createElement("div");w.className="sheet";
+  w.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3 style="font-size:22px">${esc(title)}</h3>${body}<div class="hbtns"></div></div>`;
+  const row=w.querySelector(".hbtns");
+  buttons.forEach(([label,fn,primary])=>{const b=document.createElement("button");b.className="btn"+(primary?" primary":"");b.textContent=label;b.onclick=async()=>{b.disabled=true;const keep=fn&&(await fn(w))===false;if(!keep)w.remove();else b.disabled=false};row.append(b)});
+  w.addEventListener("click",e=>{if(e.target===w)w.remove()});
+  document.body.append(w);row.querySelector("button").focus();
+}
+const toast=m=>{const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3500)};
+
+/* Views + Android back button: each screen adds a history entry, so Back returns home */
+const VIEWS=["home","formView","aboutView","accountView"];
+function show(v,push=true){VIEWS.forEach(x=>$("#"+x).classList.toggle("hide",x!==v));scrollTo(0,0);if(push&&v!=="home")history.pushState({v},"")}
+addEventListener("popstate",()=>{document.querySelectorAll(".sheet").forEach(s=>s.remove());show("home",false);render()});
+const goHome=()=>{if(history.state&&history.state.v)history.back();else show("home",false)};
+document.addEventListener("click",e=>{if(e.target.closest("[data-back]"))goHome()});
+
+["#q","#cat","#sort","#maxNoise"].forEach(s=>$(s).addEventListener("input",renderList));
+$("#list").addEventListener("click",e=>{const b=e.target.closest(".card");if(!b)return;selected=b.dataset.id;render();if(innerWidth<860)$("#detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
+$("#detail").addEventListener("click",e=>{
+  const rate=e.target.closest("[data-rate]"),rep=e.target.closest("[data-report]"),blk=e.target.closest("[data-block]"),del=e.target.closest("[data-del]");
+  if(rate)openForm(rate.dataset.rate);
+  if(rep){const id=rep.dataset.report;
+    sheet("Report this rating",`<p style="margin:0">Why are you reporting it? It will be hidden for you straight away${ONLINE?", and if several people report it, it's hidden for everyone":""}.</p>
+      <select id="repWhy" aria-label="Reason"><option>Hurtful, hateful or harassing</option><option>Shares someone's personal information</option><option>Spam or advertising</option><option>Fake or misleading</option><option>Something else</option></select>`,
+      [["Report and hide",async w=>{const why=w.querySelector("#repWhy").value;hidden.push(id);save();render();toast("Thanks. That rating is now hidden.");
+        if(ONLINE)try{await rest("reports",{method:"POST",body:JSON.stringify({review_id:id,reason:why}),headers:{Prefer:"return=minimal"}})}catch(e){if(e.status!==409)console.warn(e)}},true],["Cancel"]])}
+  if(blk){const k=blk.dataset.block,n=blk.dataset.name;
+    sheet("Hide this person?",`<p style="margin:0">You won't see ratings from “${esc(n)}” anymore. You can undo this on the About screen.</p>`,
+      [["Hide them",()=>{blocked.push(k);save();render();toast("Hidden.")},true],["Cancel"]])}
+  if(del){const id=del.dataset.del;
+    sheet("Delete your rating?",`<p style="margin:0">This removes it for good${ONLINE?", for everyone":""}.</p>`,
+      [["Delete",async w=>{
+        if(ONLINE)try{await rest("reviews?id=eq."+encodeURIComponent(id),{method:"DELETE"})}catch(e){toast("Couldn't delete — check your connection.");return}
+        places.forEach(p=>p.reviews=p.reviews.filter(x=>x.id!==id));save();render();toast("Rating deleted.")},true],["Keep it"]])}
+});
+
+$("#aboutBtn").onclick=()=>show("aboutView");
+$("#unblockBtn").onclick=()=>{hidden=[];blocked=[];save();render();toast("Hidden ratings and people are showing again.")};
+$("#resetBtn").onclick=()=>sheet(ONLINE?"Delete all your ratings?":"Delete all your data?",
+  `<p style="margin:0">${ONLINE?"This removes every rating you've posted, for everyone, and clears this app's settings on this phone.":"This removes every rating you've added and your settings on this device, and puts the sample places back."}</p>`,
+  [[ONLINE?"Delete my ratings":"Delete everything",async()=>{
+    if(ONLINE){try{if(me())await rest("reviews?user_id=eq."+me(),{method:"DELETE"})}catch(e){toast("Couldn't reach the server. Please try again.");return false}}
+    ["sr_places","sr_hidden","sr_blocked","sr_theme","sr_cache"].forEach(store.del);
+    hidden=[];blocked=[];
+    if(ONLINE){await refresh()}else{places=seedIds(structuredClone(SEED));selected=places[0].id;render()}
+    goHome();toast(ONLINE?"Your ratings were deleted.":"All your data was deleted.")},true],["Cancel"]]);
+
+/* ============ Account: Google / phone sign-in (optional) ============ */
+const isGuest=()=>!session||session.user?.is_anonymous;
+function updateAccount(){
+  if(!ONLINE)return;
+  const u=session?.user,guest=isGuest();
+  $("#acctBtn").textContent=guest?"Sign in":"Account";
+  $("#acctStatus").textContent=guest?"You're rating anonymously.":`Signed in as ${u.email||(u.phone?"+"+String(u.phone).replace(/^\+/,""):"your account")}.`;
+  $("#acctGuest").classList.toggle("hide",!guest);$("#acctUser").classList.toggle("hide",guest);
+}
+const acctErr=m=>{const e=$("#acctErr");e.textContent=m||"";e.classList.toggle("hide",!m)};
+$("#acctBtn").onclick=()=>{acctErr();updateAccount();show("accountView")};
+
+async function afterSignIn(s,msg){saveSession(s);if(!s.user)session.user=await authCall("user",null,"GET",true);store.set("sr_session",session);
+  $("#codeForm").classList.add("hide");$("#phoneForm").classList.remove("hide");updateAccount();await refresh();toast(msg||"You're signed in.")}
+
+/* Google: opens Google in the phone's browser, which sends the person back to the app */
+async function google(link=true){
+  acctErr();
+  try{
+    await ensureSession();
+    let url;
+    if(link&&isGuest()){ // keep this phone's ratings by linking Google to the anonymous account
+      const j=await authCall(`user/identities/authorize?provider=google&redirect_to=${encodeURIComponent(REDIRECT)}&skip_http_redirect=true`,null,"GET",true);
+      url=j.url;
+    } else url=`${API}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(REDIRECT)}`;
+    store.set("sr_pending_google",link?"link":"signin");
+    location.href=url;
+  }catch(e){acctErr("Couldn't start Google sign-in: "+e.message)}
+}
+$("#googleBtn").onclick=()=>google(true);
+
+async function handleAuthRedirect(url){
+  const frag=(url.split("#")[1]||url.split("?")[1]||"");if(!/access_token|error/.test(frag))return false;
+  const q=new URLSearchParams(frag);
+  if(!NATIVE)history.replaceState(null,"",location.pathname+location.search);
+  const mode=store.get("sr_pending_google","signin");store.del("sr_pending_google");
+  if(q.get("error")||q.get("error_description")){
+    const d=q.get("error_description")||q.get("error");show("accountView",false);
+    if(mode==="link"&&/already|exists|linked/i.test(d)){
+      sheet("You already have an account","<p style='margin:0'>That Google account is already signed up. Sign in to it instead? Ratings made on this phone while signed out will stay anonymous.</p>",[["Sign in",()=>google(false),true],["Cancel"]]);
+    } else acctErr("Sign-in didn't finish: "+d);
+    return true;
+  }
+  await afterSignIn({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:Math.floor(Date.now()/1000)+(+q.get("expires_in")||3600)},"Signed in with Google.");
+  return true;
+}
+if(NATIVE&&window.Capacitor.Plugins?.App)window.Capacitor.Plugins.App.addListener("appUrlOpen",e=>{if(String(e.url).includes("://auth"))handleAuthRedirect(e.url)});
+
+/* Phone: texts a 6-digit code */
+let phoneFlow=null;
+const normPhone=v=>{const d=v.replace(/[^\d+]/g,"");if(d.startsWith("+"))return d;const n=d.replace(/\D/g,"");return n.length===10?"+1"+n:n.length===11&&n[0]==="1"?"+"+n:""};
+$("#phoneForm").addEventListener("submit",async e=>{
+  e.preventDefault();acctErr();
+  const ph=normPhone($("#phone").value);if(!ph)return acctErr("Please enter a full phone number, like (480) 555-0123 or +44 7700 900123.");
+  const btn=$("#sendCodeBtn");btn.disabled=true;
+  try{
+    await ensureSession();
+    if(isGuest()){try{await authCall("user",{phone:ph},"PUT",true);phoneFlow={phone:ph,type:"phone_change"}}
+      catch(err){if(!/already|exists|registered/i.test(err.message))throw err;await authCall("otp",{phone:ph,create_user:true});phoneFlow={phone:ph,type:"sms"}}}
+    else{await authCall("otp",{phone:ph,create_user:true});phoneFlow={phone:ph,type:"sms"}}
+    $("#phoneForm").classList.add("hide");$("#codeForm").classList.remove("hide");$("#code").value="";$("#code").focus();
+  }catch(err){acctErr("Couldn't send the code: "+err.message)}
+  btn.disabled=false;
+});
+$("#codeBack").onclick=()=>{$("#codeForm").classList.add("hide");$("#phoneForm").classList.remove("hide");acctErr()};
+$("#codeForm").addEventListener("submit",async e=>{
+  e.preventDefault();acctErr();
+  const code=$("#code").value.replace(/\D/g,"");if(code.length<6)return acctErr("Please enter the code from the text message.");
+  try{
+    const j=await authCall("verify",{type:phoneFlow.type,phone:phoneFlow.phone,token:code},"POST",phoneFlow.type==="phone_change");
+    if(j&&j.access_token)await afterSignIn(toSession(j),"Signed in with your phone.");
+    else{session.user=await authCall("user",null,"GET",true);await afterSignIn(session,"Phone number added. You're signed in.")}
+  }catch(err){acctErr("That code didn't work: "+err.message)}
+});
+
+$("#signOutBtn").onclick=async()=>{try{await authCall("logout",null,"POST",true)}catch(e){}
+  saveSession(null);updateAccount();await refresh();toast("Signed out.")};
+$("#delAcctBtn").onclick=()=>sheet("Delete your account?",`<p style="margin:0">This permanently deletes your account and every rating you've posted. It can't be undone.</p>`,
+  [["Delete my account",async()=>{try{await rest("rpc/delete_my_account",{method:"POST",body:"{}"})}catch(e){toast("Couldn't delete your account. Check your connection and try again.");return false}
+    saveSession(null);store.del("sr_cache");await refresh();goHome();toast("Your account was deleted.")},true],["Cancel"]]);
+
+/* ============ Rating form ============ */
+$("#scales").innerHTML=FACTORS.map(f=>`<div class="scale" role="radiogroup" aria-labelledby="l-${f.k}">
+  <span class="lbl" id="l-${f.k}" style="font-weight:700">${f.n}</span>
+  <div class="opts">${[1,2,3,4,5].map(v=>`<input type="radio" name="${f.k}" id="${f.k}${v}" value="${v}"><label for="${f.k}${v}">${v}</label>`).join("")}</div>
+  <small>1 = ${f.lo} · 5 = ${f.hi}</small></div>`).join("");
+$("#accs").innerHTML=ACCS.map((a,i)=>`<label><input type="checkbox" value="${esc(a)}" id="acc${i}">${esc(a)}</label>`).join("");
+
+function openForm(pid){
+  $("#form").reset();$("#formErr").classList.add("hide");
+  $("#placeSel").innerHTML=[...places].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.addr?` (${esc(p.addr)})`:""}</option>`).join("")+`<option value="__new">+ A new place not listed</option>`;
+  $("#placeSel").value=pid||selected||"__new";if(!$("#placeSel").value)$("#placeSel").value="__new";
+  $("#newPlace").classList.toggle("hide",$("#placeSel").value!=="__new");
+  const now=new Date(),pad=n=>String(n).padStart(2,"0");
+  $("#vDate").value=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;$("#vTime").value=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  $("#author").value=store.get("sr_author","");
+  show("formView");$("#placeSel").focus();
+}
+$("#addBtn").onclick=()=>openForm();
+$("#cancelBtn").onclick=goHome;
+$("#placeSel").onchange=e=>$("#newPlace").classList.toggle("hide",e.target.value!=="__new");
+
+$("#form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const err=m=>{$("#formErr").textContent=m;$("#formErr").classList.remove("hide");$("#formErr").scrollIntoView({block:"center"})};
+  let pid=$("#placeSel").value;
+  const name=$("#pName").value.trim().slice(0,80),addr=$("#pAddr").value.trim().slice(0,120);
+  if(pid==="__new"&&!name)return err("Please give the new place a name.");
+  if(!$("#vDate").value||!$("#vTime").value)return err("Please add the date and time you went.");
+  const today=new Date(),pad=n=>String(n).padStart(2,"0");
+  if($("#vDate").value>`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`)return err("The visit date can't be in the future.");
+  const vals={};for(const f of FACTORS){const c=document.querySelector(`input[name=${f.k}]:checked`);if(!c)return err(`Please choose a score for ${f.n}.`);vals[f.k]=+c.value}
+  const text=[name,addr,$("#expect").value,$("#tips").value,$("#author").value].join(" ");
+  if(badWord(text))return err("Some words break the community guidelines. Please reword and try again.");
+  const rev={date:$("#vDate").value,time:$("#vTime").value,...vals,expect:$("#expect").value.trim().slice(0,1000),tips:$("#tips").value.trim().slice(0,1000),
+    author:$("#author").value.trim().slice(0,40),acc:[...document.querySelectorAll("#accs input:checked")].map(c=>c.value)};
+  store.set("sr_author",rev.author);
+  const btn=e.submitter||$("#form button[type=submit]");btn.disabled=true;
+  try{
+    if(ONLINE){
+      if(pid==="__new"){
+        try{pid=(await rest("places",{method:"POST",body:JSON.stringify({name,category:$("#pCat").value,address:addr}),headers:{Prefer:"return=representation"}}))[0].id}
+        catch(x){if(x.status!==409)throw x; // already exists: use that one
+          pid=(await rest(`places?select=id&name=ilike.${ilikeExact(name)}&address=ilike.${ilikeExact(addr)}`))[0]?.id;if(!pid)throw x}
+      }
+      await rest("reviews",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({place_id:pid,author:rev.author,visit_date:rev.date,visit_time:rev.time,
+        noise:rev.noise,crowd:rev.crowd,light:rev.light,smell:rev.smell,visual:rev.visual,temp:rev.temp,predict:rev.predict,acc:rev.acc,expect:rev.expect,tips:rev.tips})});
+      selected=pid;goHome();await refresh();
+    } else {
+      if(pid==="__new"){pid="p"+Date.now();places.push({id:pid,name,cat:$("#pCat").value,addr:addr||"Location not given",reviews:[]})}
+      places.find(p=>p.id===pid).reviews.push({id:"r"+Date.now(),mine:true,...rev});
+      save();selected=pid;goHome();render();
+    }
+    toast(ONLINE?"Thank you — your rating is now shared with everyone.":"Thank you — your rating helps others plan.");
+  }catch(x){err(navigator.onLine?"Couldn't save your rating: "+x.message:"You're offline. Connect to the internet and try again — your answers are still here.")}
+  btn.disabled=false;
+});
+
+/* ============ Start ============ */
+render();updateAccount();
+(async()=>{if(ONLINE&&!NATIVE&&location.hash)await handleAuthRedirect(location.href);refresh()})();
+addEventListener("online",()=>ONLINE&&refresh());
+}
+</script>
+</body>
+</html>

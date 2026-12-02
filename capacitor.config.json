@@ -1,0 +1,10 @@
+{
+  "appId": "com.rachel.sensoryrating",
+  "appName": "Sensory Rating",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f6f3ec",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
